@@ -1,0 +1,1 @@
+These invoices come unchanged from the [XRechnung test suite](https://github.com/itplr-kosit/xrechnung-testsuite) of KoSIT (commit 1ce1daf) and are licensed under the Apache License 2.0, see [LICENSE](LICENSE).
