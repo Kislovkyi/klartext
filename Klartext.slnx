@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Klartext.Core/Klartext.Core.csproj" />
+    <Project Path="src/Klartext.Web/Klartext.Web.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Klartext.Tests/Klartext.Tests.csproj" />
+  </Folder>
+</Solution>

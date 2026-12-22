@@ -1,0 +1,71 @@
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace Klartext.Reading;
+
+public enum Problem
+{
+    /// <summary>A PDF without an invoice in it, which is just a picture of one.</summary>
+    PdfWithoutXml,
+
+    /// <summary>A PDF that is locked with a password.</summary>
+    EncryptedPdf,
+
+    NotAnInvoice,
+
+    /// <summary>ZUGFeRD 1.0 from 2014, which has little in common with today's format.</summary>
+    OutdatedZugferd,
+
+    BrokenXml,
+}
+
+public sealed class InvoiceException(Problem problem, Exception? inner = null) : Exception(problem.ToString(), inner)
+{
+    public Problem Problem { get; } = problem;
+}
+
+/// <param name="Xml">The XML the invoice was read from, also if it came out of a PDF.</param>
+public sealed record InvoiceFile(Invoice Invoice, byte[] Xml, bool FromPdf)
+{
+    private const int LargestDocument = 100 * 1024 * 1024;
+
+    /// <exception cref="InvoiceException">The file holds no invoice that can be read.</exception>
+    public static InvoiceFile Read(byte[] file)
+    {
+        var fromPdf = PdfAttachment.IsPdf(file);
+        var xml = fromPdf ? PdfAttachment.FindInvoice(file) : file;
+        var root = Load(xml);
+        var invoice = root.Name.LocalName switch
+        {
+            "Invoice" or "CreditNote" when root.Name.NamespaceName.Contains("oasis", StringComparison.Ordinal) => UblReader.Read(root),
+            "CrossIndustryInvoice" => CiiReader.Read(root),
+            "CrossIndustryDocument" => throw new InvoiceException(Problem.OutdatedZugferd),
+            _ => throw new InvoiceException(Problem.NotAnInvoice),
+        };
+        return new InvoiceFile(invoice, xml, fromPdf);
+    }
+
+    private static XElement Load(byte[] xml)
+    {
+        var start = Encoding.UTF8.GetString(xml, 0, Math.Min(xml.Length, 200)).TrimStart('\uFEFF', ' ', '\r', '\n', '\t');
+        if (!start.StartsWith('<') && !start.Contains('\0')) throw new InvoiceException(Problem.NotAnInvoice);
+
+        // Invoices come from strangers: no DTDs, no external entities, no endless documents.
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = LargestDocument,
+        };
+        try
+        {
+            using var reader = XmlReader.Create(new MemoryStream(xml), settings);
+            return XElement.Load(reader);
+        }
+        catch (XmlException e)
+        {
+            throw new InvoiceException(Problem.BrokenXml, e);
+        }
+    }
+}
