@@ -1,0 +1,34 @@
+<aside class="checks @(wrong.Count > 0 ? "urgent" : null)">
+    <h2>@(wrong.Count == 0 ? Say["Nachgerechnet, alles stimmt", "Checked, everything adds up"] : wrong.Count == 1 ? Say["Eine Sache fällt auf", "One thing stands out"] : Say[$"{wrong.Count} Dinge fallen auf", $"{wrong.Count} things stand out"])</h2>
+    <ul>
+        @foreach (var check in wrong.Concat(Checks.Where(c => c.Passed)))
+        {
+            <li class="@(check.Passed ? "right" : "wrong")">
+                <svg viewBox="0 0 20 20" role="img" aria-label="@(check.Passed ? Say["Richtig", "Right"] : Say["Falsch", "Wrong"])">
+                    @if (check.Passed)
+                    {
+                        <path d="M3 11.5 7.5 16 17 4" />
+                    }
+                    else
+                    {
+                        <path d="M4.5 4 15.5 16M16 4 4 16" />
+                    }
+                </svg>
+                <span>@CheckText.For(check, Say)</span>
+            </li>
+        }
+    </ul>
+    <p class="small">
+        @Say["Ob die Datei alle Regeln der XRechnung einhält, prüft das", "Whether the file follows every rule of XRechnung is checked by the"]
+        <a href="https://github.com/itplr-kosit/validator">@Say["amtliche Prüftool der KoSIT", "official validator of KoSIT"]</a>.
+    </p>
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public required IReadOnlyList<Check> Checks { get; set; }
+    [Parameter, EditorRequired] public required Language Say { get; set; }
+
+    private List<Check> wrong = [];
+
+    protected override void OnParametersSet() => wrong = [.. Checks.Where(c => !c.Passed)];
+}

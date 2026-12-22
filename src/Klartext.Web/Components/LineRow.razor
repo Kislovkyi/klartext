@@ -1,0 +1,50 @@
+<tr class="@(Depth > 0 ? "part" : null)">
+    <td>@Line.Id</td>
+    <td style="@(Depth > 1 ? $"padding-left: {Depth}rem" : null)">
+        <strong>@Line.Name</strong>
+        @if (Line.Description is { } description && description != Line.Name)
+        {
+            <span>@description</span>
+        }
+        @foreach (var note in Line.Notes)
+        {
+            <span>@note</span>
+        }
+        @foreach (var detail in Line.Details)
+        {
+            <span>@detail.Name: @detail.Value</span>
+        }
+        @if (Line.Period is { } period)
+        {
+            <span>@Say.Span(period)</span>
+        }
+        @foreach (var a in Line.Adjustments)
+        {
+            <span>@(a.Reason ?? (a.IsCharge ? Say["Zuschlag", "Surcharge"] : Say["Rabatt", "Discount"])) @Say.Amount(a.Effect)</span>
+        }
+        @if (Line.ArticleNumber is { } article)
+        {
+            <span>@Say["Art.-Nr.", "Article"] @article</span>
+        }
+    </td>
+    <td class="number">@Say.Number(Line.Quantity) @Say.Unit(Line.Unit)</td>
+    <td class="number">
+        @Say.Price(Line.Price)
+        @if (Line.PriceQuantity != 1)
+        {
+            <span>@Say["je", "per"] @Say.Number(Line.PriceQuantity)</span>
+        }
+    </td>
+    <td class="number">@(Line.TaxCategory is "S" or "Z" ? Say.Percent(Line.TaxRate ?? 0) : "")</td>
+    <td class="number">@Say.Amount(Line.Net)</td>
+</tr>
+@foreach (var part in Line.Parts)
+{
+    <LineRow Line="part" Say="Say" Depth="Depth + 1" />
+}
+
+@code {
+    [Parameter, EditorRequired] public required Line Line { get; set; }
+    [Parameter, EditorRequired] public required Language Say { get; set; }
+    [Parameter] public int Depth { get; set; }
+}

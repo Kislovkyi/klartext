@@ -1,0 +1,120 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@if (file is null)
+{
+    <Start Say="say" Problem="problem" Busy="busy" OnFile="OpenAsync" OnExample="OpenExample" OnLanguage="SwitchLanguage" />
+}
+else
+{
+    <header class="bar">
+        <button type="button" class="name" @onclick="Close">klartext</button>
+        <span class="file">@name</span>
+        <nav>
+            <button type="button" @onclick="PrintAsync">@say["Drucken oder als PDF sichern", "Print or save as PDF"]</button>
+            <button type="button" @onclick="SaveLinesAsync">@say["Positionen als CSV", "Lines as CSV"]</button>
+            <button type="button" @onclick="SaveXmlAsync">@say["XML", "XML"]</button>
+            <button type="button" @onclick="Close">@say["Andere öffnen", "Open another"]</button>
+            <button type="button" lang="@say["en", "de"]" @onclick="SwitchLanguage">@say["English", "Deutsch"]</button>
+        </nav>
+    </header>
+
+    <main class="desk">
+        <div class="plain">
+            <h1>@Headline.For(file.Invoice, say)</h1>
+            @if (Headline.Details(file.Invoice, checks, say, DateOnly.FromDateTime(DateTime.Now)) is { } details)
+            {
+                <p>@details</p>
+            }
+        </div>
+        <Sheet Invoice="file.Invoice" Say="say" OnSave="SaveAttachmentAsync" OnCopy="CopyAsync" />
+        <CheckList Checks="checks" Say="say" />
+    </main>
+}
+
+@code {
+    private const long LargestFile = 50 * 1024 * 1024;
+
+    private Language say = Language.German;
+    private InvoiceFile? file;
+    private IReadOnlyList<Check> checks = [];
+    private string name = "";
+    private Problem? problem;
+    private bool busy;
+    private IJSObjectReference? browser;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        browser = await Js.InvokeAsync<IJSObjectReference>("import", "./app.js");
+        if (await browser.InvokeAsync<string>("language") == "en") say = Language.English;
+        if (await browser.InvokeAsync<string>("example") is ("example" or "mistakes") and var example) await OpenExample(example);
+        else await DescribeAsync();
+        StateHasChanged();
+    }
+
+    private async Task OpenAsync(IBrowserFile chosen)
+    {
+        problem = null;
+        busy = true;
+        StateHasChanged();
+        try
+        {
+            using var content = new MemoryStream();
+            await using var stream = chosen.OpenReadStream(LargestFile);
+            await stream.CopyToAsync(content);
+            Show(chosen.Name, InvoiceFile.Read(content.ToArray()));
+        }
+        catch (InvoiceException e)
+        {
+            problem = e.Problem;
+        }
+        catch (IOException)
+        {
+            problem = Problem.NotAnInvoice; // larger than any invoice
+        }
+        busy = false;
+        await DescribeAsync();
+    }
+
+    private Task OpenExample(string example)
+    {
+        using var resource = typeof(App).Assembly.GetManifestResourceStream(example)!;
+        using var content = new MemoryStream();
+        resource.CopyTo(content);
+        Show(say["Eine erfundene Rechnung", "An invented invoice"], InvoiceFile.Read(content.ToArray()));
+        return DescribeAsync();
+    }
+
+    private void Show(string title, InvoiceFile opened)
+    {
+        (name, file, checks, problem) = (title, opened, Checks.Run(opened.Invoice), null);
+    }
+
+    private void Close() => (file, problem) = (null, null);
+
+    private async Task SwitchLanguage()
+    {
+        say = say == Language.German ? Language.English : Language.German;
+        await DescribeAsync();
+    }
+
+    private Task DescribeAsync() => CallAsync("describe", say.Code, file is null ? "klartext" : $"{file.Invoice.Number} {file.Invoice.Seller.Name}");
+    private Task PrintAsync() => CallAsync("print");
+    private Task CopyAsync(string text) => CallAsync("copy", text);
+    private Task SaveXmlAsync() => CallAsync("save", $"{FileName}.xml", "application/xml", file!.Xml);
+    private Task SaveLinesAsync() => CallAsync("save", $"{FileName}.csv", "text/csv", LinesCsv.Write(file!.Invoice, say));
+    private Task SaveAttachmentAsync(Attachment a) => CallAsync("save", a.Name, a.MediaType ?? "application/octet-stream", a.Content!);
+
+    private string FileName => string.Concat(file!.Invoice.Number.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '-'));
+
+    private async Task CallAsync(string function, params object[] arguments)
+    {
+        if (browser is not null) await browser.InvokeVoidAsync(function, arguments);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (browser is not null) await browser.DisposeAsync();
+    }
+}

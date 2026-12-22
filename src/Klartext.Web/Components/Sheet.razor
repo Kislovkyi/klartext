@@ -1,0 +1,213 @@
+<article class="sheet">
+    <div class="letter">
+        <header>
+            <p class="letterhead">@(Invoice.Seller.TradingName ?? Invoice.Seller.Name)</p>
+        </header>
+
+        <section class="address">
+            <p class="sender">@OneLine(Invoice.Seller)</p>
+            <p>
+                <strong>@Invoice.Buyer.Name</strong>
+                @if (Invoice.Buyer.TradingName is { } trading)
+                {
+                    <br />@trading
+                }
+                @if (Invoice.Buyer.Contact is { } contact)
+                {
+                    <br />@contact
+                }
+                @foreach (var line in Invoice.Buyer.Street)
+                {
+                    <br />@line
+                }
+                <br />@Place(Invoice.Buyer)
+                @if (Invoice.Buyer.Country is { } country && country != Invoice.Seller.Country)
+                {
+                    <br />@Say.Country(country)
+                }
+            </p>
+        </section>
+
+        <dl class="info">
+            @foreach (var (label, value) in Info())
+            {
+                <div><dt>@label</dt><dd>@value</dd></div>
+            }
+        </dl>
+
+        <h2>@Say.DocumentName(Invoice.TypeCode) @Invoice.Number</h2>
+
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@Say["Pos.", "No."]</th>
+                    <th>@Say["Bezeichnung", "Description"]</th>
+                    <th class="number">@Say["Menge", "Quantity"]</th>
+                    <th class="number">@Say["Einzelpreis", "Price"]</th>
+                    <th class="number">@Say["USt.", "VAT"]</th>
+                    <th class="number">@Say["Netto", "Net"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Invoice.Lines)
+                {
+                    <LineRow Line="line" Say="Say" />
+                }
+            </tbody>
+        </table>
+
+        <dl class="totals">
+            @if (Invoice.Adjustments.Count > 0)
+            {
+                <div><dt>@Say["Summe der Positionen", "Sum of the lines"]</dt><dd>@Say.Amount(Invoice.Totals.Lines)</dd></div>
+                @foreach (var a in Invoice.Adjustments)
+                {
+                    <div><dt>@(a.Reason ?? (a.IsCharge ? Say["Zuschlag", "Surcharge"] : Say["Rabatt", "Discount"]))@(a.Percent is { } p ? $", {Say.Percent(p)}" : "")</dt><dd>@Say.Amount(a.Effect)</dd></div>
+                }
+            }
+            <div class="sum"><dt>@Say["Netto", "Net"]</dt><dd>@Say.Amount(Invoice.Totals.Net)</dd></div>
+            @foreach (var tax in Invoice.Taxes)
+            {
+                <div>
+                    <dt>
+                        @Say.Tax(tax.Category, tax.Rate)
+                        @if (Invoice.Taxes.Count > 1)
+                        {
+                            <span>@Say["auf", "on"] @Say.Amount(tax.Base)</span>
+                        }
+                        @if (tax.ExemptionReason is { } reason)
+                        {
+                            <span>@reason</span>
+                        }
+                    </dt>
+                    <dd>@Say.Amount(tax.Amount)</dd>
+                </div>
+            }
+            @if (Invoice.Totals.Payable != Invoice.Totals.Gross)
+            {
+                <div class="sum"><dt>@Say["Gesamtbetrag", "Total"]</dt><dd>@Say.Amount(Invoice.Totals.Gross)</dd></div>
+                @if (Invoice.Totals.Prepaid != 0)
+                {
+                    <div><dt>@Say["Schon bezahlt", "Already paid"]</dt><dd>@Say.Amount(-Invoice.Totals.Prepaid)</dd></div>
+                }
+                @if (Invoice.Totals.ForOthers != 0)
+                {
+                    <div><dt>@Say["Forderungen Dritter", "Collected for others"]</dt><dd>@Say.Amount(Invoice.Totals.ForOthers)</dd></div>
+                }
+                @if (Invoice.Totals.Rounding != 0)
+                {
+                    <div><dt>@Say["Rundung", "Rounding"]</dt><dd>@Say.Amount(Invoice.Totals.Rounding)</dd></div>
+                }
+            }
+            <div class="payable"><dt>@Say["Zu zahlen", "To pay"]</dt><dd>@Say.Money(Invoice.Totals.Payable, Invoice.Currency)</dd></div>
+        </dl>
+
+        <section class="notes">
+            @foreach (var discount in Invoice.Payment.CashDiscounts)
+            {
+                <p>@Say[$"{Say.Percent(discount.Percent)} Skonto bei Zahlung innerhalb von {discount.Days} Tagen", $"{Say.Percent(discount.Percent)} off when paid within {discount.Days} days"]@(discount.Base is { } b ? Say[$", gerechnet auf {Say.Money(b, Invoice.Currency)}", $", calculated on {Say.Money(b, Invoice.Currency)}"] : "").</p>
+            }
+            @if (Invoice.Payment.Terms is { } terms)
+            {
+                <p>@terms</p>
+            }
+            @foreach (var note in Invoice.Notes)
+            {
+                <p>@note</p>
+            }
+            @if (Invoice.DeliveredTo is { } place && place.Street.Count > 0)
+            {
+                <p>@Say["Geliefert an", "Delivered to"] @OneLine(place).</p>
+            }
+            @if (Invoice.Attachments.Count > 0)
+            {
+                <ul class="attachments">
+                    @foreach (var attachment in Invoice.Attachments)
+                    {
+                        <li>
+                            @if (attachment.Content is not null)
+                            {
+                                <button type="button" class="link" @onclick="() => OnSave.InvokeAsync(attachment)">@(attachment.Description ?? attachment.Name)</button>
+                                <span class="small">@Size(attachment.Content.Length)</span>
+                            }
+                            else if (Uri.TryCreate(attachment.Url, UriKind.Absolute, out var url) && url.Scheme is "https" or "http")
+                            {
+                                <a href="@url" rel="noreferrer">@(attachment.Description ?? attachment.Name)</a>
+                                <span class="small">@url.Host</span>
+                            }
+                            else
+                            {
+                                <span>@(attachment.Description ?? attachment.Name)</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <footer>
+            <p>
+                @Invoice.Seller.Name<br />
+                @foreach (var line in Invoice.Seller.Street)
+                {
+                    @line<br />
+                }
+                @Place(Invoice.Seller)
+            </p>
+            <p>
+                @foreach (var line in new[] { Invoice.Seller.Contact, Invoice.Seller.Phone, Invoice.Seller.Email }.OfType<string>())
+                {
+                    @line<br />
+                }
+            </p>
+            <p>
+                @foreach (var line in Legal())
+                {
+                    @line<br />
+                }
+            </p>
+        </footer>
+    </div>
+
+    <TransferSlip Invoice="Invoice" Say="Say" OnCopy="OnCopy" />
+</article>
+
+@code {
+    [Parameter, EditorRequired] public required Invoice Invoice { get; set; }
+    [Parameter, EditorRequired] public required Language Say { get; set; }
+    [Parameter] public EventCallback<Attachment> OnSave { get; set; }
+    [Parameter] public EventCallback<string> OnCopy { get; set; }
+
+    private IEnumerable<(string Label, string Value)> Info()
+    {
+        yield return (Say["Nummer", "Number"], Invoice.Number);
+        if (Invoice.Issued is { } issued) yield return (Say["Datum", "Date"], Say.ShortDate(issued));
+        if (Invoice.Delivered is { } delivered) yield return (Say["Geliefert am", "Delivered"], Say.ShortDate(delivered));
+        if (Invoice.Period is { } period) yield return (Say["Zeitraum", "Period"], Say.Span(period));
+        if (Invoice.Due is { } due) yield return (Say["Fällig am", "Due"], Say.ShortDate(due));
+        foreach (var reference in Invoice.References)
+        {
+            yield return (Say.Reference(reference.Kind), reference.Id + (reference.Date is { } date ? $" ({Say.ShortDate(date)})" : ""));
+        }
+        if (Invoice.BuyerReference is { } own) yield return (IsRoutingId(own) ? Say["Leitweg-ID", "Leitweg-ID (routing)"] : Say["Ihre Referenz", "Your reference"], own);
+    }
+
+    private IEnumerable<string> Legal()
+    {
+        if (Invoice.Seller.VatId is { } vat) yield return $"{Say["USt-IdNr.", "VAT ID"]} {vat}";
+        if (Invoice.Seller.TaxNumber is { } tax) yield return $"{Say["Steuernummer", "Tax number"]} {tax}";
+        if (Invoice.Seller.RegisterId is { } register) yield return register;
+        if (Invoice.Seller.LegalText is { } text) yield return text;
+    }
+
+    /// <summary>Digits, optional letters, two check digits: 04011000-12345-03</summary>
+    private static bool IsRoutingId(string text) =>
+        text.Split('-') is { Length: 2 or 3 } parts && parts[0].Length is >= 2 and <= 12 && parts[0].All(char.IsAsciiDigit) && parts[^1].Length == 2 && parts[^1].All(char.IsAsciiDigit);
+
+    private static string OneLine(Party party) =>
+        string.Join(", ", ((string?[])[party.Name, .. party.Street, Place(party)]).Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    private static string Place(Party party) => $"{party.PostCode} {party.City}".Trim();
+
+    private string Size(int bytes) => bytes < 1024 * 1024 ? $"{Say.Number(Math.Max(1, bytes / 1024))} KB" : $"{Say.Number(Math.Round(bytes / 1024m / 1024m, 1))} MB";
+}

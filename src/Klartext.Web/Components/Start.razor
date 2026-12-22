@@ -1,0 +1,37 @@
+<main class="start">
+    <div class="top">
+        <span class="name">klartext</span>
+        <button type="button" lang="@Say["en", "de"]" @onclick="OnLanguage">@Say["English", "Deutsch"]</button>
+    </div>
+    <h1>@Say["Deine Rechnung ist eine XML-Datei? Hier steht, was drin ist.", "Your German invoice is an XML file? This tells you what it says."]</h1>
+
+    <div class="tray">
+        <InputFile OnChange="e => OnFile.InvokeAsync(e.File)" accept=".xml,.pdf,application/xml,text/xml,application/pdf" aria-label="@Say["E-Rechnung öffnen", "Open an e-invoice"]" />
+        <strong>@(Busy ? Say["Wird gelesen", "Reading"] : Say["E-Rechnung öffnen", "Open an e-invoice"])</strong>
+        <span>@Say["XRechnung als XML oder ZUGFeRD als PDF, auch per Drag and Drop", "XRechnung as XML or ZUGFeRD as PDF, drag and drop works too"]</span>
+    </div>
+    @if (Problem is { } problem)
+    {
+        <p class="problem" role="alert">@Say.Explain(problem)</p>
+    }
+
+    <p>
+        @Say["Keine zur Hand? Schau dir", "None at hand? Have a look at"]
+        <button type="button" class="link" @onclick="@(() => OnExample.InvokeAsync("example"))">@Say["eine erfundene", "an invented one"]</button>
+        @Say["an oder", "or"]
+        <button type="button" class="link" @onclick="@(() => OnExample.InvokeAsync("mistakes"))">@Say["eine mit Fehlern", "one with mistakes in it"]</button>.
+    </p>
+
+    <p class="small">@Say[
+        "Die Datei bleibt auf deinem Gerät. Sie wird in diesem Tab gelesen und nirgendwohin geschickt.",
+        "The file stays on your device. It is read in this tab and sent nowhere."]</p>
+</main>
+
+@code {
+    [Parameter, EditorRequired] public required Language Say { get; set; }
+    [Parameter] public Problem? Problem { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<IBrowserFile> OnFile { get; set; }
+    [Parameter] public EventCallback<string> OnExample { get; set; }
+    [Parameter] public EventCallback OnLanguage { get; set; }
+}

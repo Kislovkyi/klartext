@@ -1,0 +1,71 @@
+@using Net.Codecrete.QrCodeGenerator
+
+@* The form that used to hang at the bottom of paper invoices, with one box per character. *@
+@if (Invoice.Payment is { IsTransfer: true, Iban: { } iban } payment && Invoice.Totals.Payable > 0)
+{
+    <section class="slip" aria-label="@Say["Überweisung", "Bank transfer"]">
+        <div class="fields">
+            <h3>@Say["SEPA-Überweisung", "SEPA transfer"]</h3>
+            @Field(Say["Empfänger", "Recipient"], payment.AccountName ?? Invoice.Payee ?? Invoice.Seller.Name ?? "")
+            @Field("IBAN", Iban.Format(iban), Iban.Compact(iban), boxes: true)
+            @if (payment.Bic is { } bic)
+            {
+                @Field("BIC", bic)
+            }
+            @Field(Say[$"Betrag in {Invoice.Currency}", $"Amount in {Invoice.Currency}"], Say.Amount(Invoice.Totals.Payable), Say.Amount(Invoice.Totals.Payable).Replace(Say[".", ","], ""))
+            @Field(Say["Verwendungszweck", "Reference"], payment.Remittance ?? Invoice.Number)
+        </div>
+        @if (qr is not null)
+        {
+            <figure>
+                <svg viewBox="@($"0 0 {qr.Size} {qr.Size}")" role="img" aria-label="GiroCode" shape-rendering="crispEdges"><path d="@qr.ToGraphicsPath()" /></svg>
+                <figcaption>@Say["Mit der Banking-App scannen", "Scan it with your banking app"]</figcaption>
+            </figure>
+        }
+        else if (!Iban.IsValid(iban))
+        {
+            <p class="warning">@Say["Kein QR-Code, weil die IBAN nicht stimmt.", "No QR code, because the IBAN is wrong."]</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public required Invoice Invoice { get; set; }
+    [Parameter, EditorRequired] public required Language Say { get; set; }
+    [Parameter] public EventCallback<string> OnCopy { get; set; }
+
+    private QrCode? qr;
+    private string? copied;
+
+    protected override void OnParametersSet() =>
+        qr = GiroCode.For(Invoice) is { } text ? QrCode.EncodeText(text, QrCode.Ecc.Medium) : null;
+
+    private RenderFragment Field(string label, string value, string? raw = null, bool boxes = false) =>
+        @<button type="button" class="field" title="@Say["Kopieren", "Copy"]" @onclick="() => CopyAsync(label, raw ?? value)">
+            <span class="label">@label@(copied == label ? Say[", kopiert", ", copied"] : "")</span>
+            @if (boxes)
+            {
+                <span class="boxes">
+                    @foreach (var group in value.Split(' '))
+                    {
+                        <span>
+                            @foreach (var c in group)
+                            {
+                                <i>@c</i>
+                            }
+                        </span>
+                    }
+                </span>
+            }
+            else
+            {
+                <span class="value">@value</span>
+            }
+        </button>;
+
+    private async Task CopyAsync(string label, string text)
+    {
+        await OnCopy.InvokeAsync(text);
+        copied = label;
+    }
+}
