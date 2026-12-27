@@ -29,8 +29,14 @@ internal static class XmlNavigation
     public static string? Attr(this XElement? element, string name) =>
         element?.Attributes().FirstOrDefault(a => a.Name.LocalName == name)?.Value.Trim() is { Length: > 0 } text ? text : null;
 
+    /// <summary>No invoice needs a hundred billion of anything, and with larger numbers the checks would leave the range of decimal.</summary>
+    private const decimal Largest = 100_000_000_000m;
+
     public static decimal? Number(this XElement? element) =>
-        decimal.TryParse(element.Value(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null;
+        decimal.TryParse(element.Value(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && Math.Abs(number) < Largest ? number : null;
+
+    /// <summary>How many units a price is for. One, unless something sensible is there to divide by.</summary>
+    public static decimal PriceQuantity(this XElement? element, string path) => element.Number(path) is { } quantity and >= 0.000001m ? quantity : 1;
 
     public static decimal? Number(this XElement? element, string path) => element.At(path).Number();
 

@@ -15,6 +15,6 @@
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Klartext.Core\Klartext.Core.csproj" />
     <ProjectReference Include="..\..\src\Klartext.Web\Klartext.Web.csproj" />
-    <None Include="Samples\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Samples\*;Pdf\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

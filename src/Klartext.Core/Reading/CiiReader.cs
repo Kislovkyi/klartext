@@ -124,11 +124,14 @@ internal static class CiiReader
         var elements = transaction.All("IncludedSupplyChainTradeLineItem").ToList();
         var children = elements.ToLookup(e => e.Text("AssociatedDocumentLineDocument/ParentLineID"));
         var ids = elements.Select(e => e.Text("AssociatedDocumentLineDocument/LineID")).ToHashSet();
-        return [.. elements.Where(e => e.Text("AssociatedDocumentLineDocument/ParentLineID") is not { } parent || !ids.Contains(parent)).Select(e => ReadLine(e, children, 0))];
+        // every line belongs to one parent only, also when several lines have the same ID
+        var placed = new HashSet<XElement>();
+        return [.. elements.Where(e => e.Text("AssociatedDocumentLineDocument/ParentLineID") is not { } parent || !ids.Contains(parent)).Select(e => ReadLine(e, children, placed, 0))];
     }
 
-    private static Line ReadLine(XElement line, ILookup<string?, XElement> children, int depth)
+    private static Line ReadLine(XElement line, ILookup<string?, XElement> children, HashSet<XElement> placed, int depth)
     {
+        placed.Add(line);
         var product = line.At("SpecifiedTradeProduct");
         var price = line.At("SpecifiedLineTradeAgreement/NetPriceProductTradePrice");
         var quantity = line.At("SpecifiedLineTradeDelivery/BilledQuantity");
@@ -144,14 +147,14 @@ internal static class CiiReader
             Quantity = line.Amount("SpecifiedLineTradeDelivery/BilledQuantity"),
             Unit = quantity.Attr("unitCode"),
             Price = price.Amount("ChargeAmount"),
-            PriceQuantity = price.Number("BasisQuantity") is { } q and not 0 ? q : 1,
+            PriceQuantity = price.PriceQuantity("BasisQuantity"),
             Net = settlement.Amount("SpecifiedTradeSettlementLineMonetarySummation/LineTotalAmount"),
             TaxCategory = settlement.Text("ApplicableTradeTax/CategoryCode"),
             TaxRate = settlement.Number("ApplicableTradeTax/RateApplicablePercent"),
             Period = ReadPeriod(settlement),
             Adjustments = [.. settlement.All("SpecifiedTradeAllowanceCharge").Select(ReadAdjustment)],
             Details = [.. product.All("ApplicableProductCharacteristic").Select(c => new Detail(c.Text("Description") ?? "", c.Text("Value") ?? ""))],
-            Parts = id is null || depth > 8 ? [] : [.. children[id].Where(c => c != line).Select(c => ReadLine(c, children, depth + 1))],
+            Parts = id is null || depth == InvoiceFile.DeepestLine ? [] : [.. children[id].Where(placed.Add).Select(c => ReadLine(c, children, placed, depth + 1))],
         };
     }
 

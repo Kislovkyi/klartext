@@ -28,9 +28,9 @@ public static class LinesCsv
 
     private static string Quote(string? cell, char separator)
     {
-        cell ??= "";
+        cell = (cell ?? "").ReplaceLineEndings(" ").Trim();
         // a cell that starts like a formula would be run by Excel
         if (cell.Length > 1 && cell[0] is '=' or '+' or '@' || (cell.StartsWith('-') && !decimal.TryParse(cell.Replace(',', '.'), out _))) cell = "'" + cell;
-        return cell.AsSpan().IndexOfAny(separator, '"', '\n') < 0 ? cell : $"\"{cell.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+        return cell.AsSpan().IndexOfAny(separator, '"') < 0 ? cell : $"\"{cell.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
     }
 }
