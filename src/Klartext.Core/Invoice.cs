@@ -61,9 +61,24 @@ public sealed record Invoice
 
     /// <summary>
     /// The seller owes the buyer. A credit note says so with its type and usually has positive amounts,
-    /// an ordinary invoice can still end below zero.
+    /// an ordinary invoice can still end below zero. These are all types that EN 16931 allows for one.
     /// </summary>
-    public bool IsCredit => TypeCode is "381" or "396" or "81" or "83" || Totals.Payable < 0;
+    public bool IsCredit =>
+        TypeCode is "81" or "83" or "261" or "262" or "296" or "308" or "381" or "396" or "420" or "458" or "532" || Totals.Payable < 0;
+
+    /// <summary>
+    /// Written by the buyer in the name of the seller, which is common for commissions and in farming.
+    /// So whoever gets such a file is the seller and not the one who pays.
+    /// </summary>
+    public bool IsSelfBilled => TypeCode is "261" or "389" or "527";
+
+    /// <summary>
+    /// The two smallest profiles of ZUGFeRD and Factur-X only have totals. In Germany they do not even
+    /// count as an invoice, they go along with a PDF that is one.
+    /// </summary>
+    public bool IsSummary =>
+        Guideline is { } rules && (rules.EndsWith(":minimum", StringComparison.OrdinalIgnoreCase) || rules.EndsWith(":basicwl", StringComparison.OrdinalIgnoreCase));
+
     public IReadOnlyList<Attachment> Attachments { get; init; } = [];
 }
 

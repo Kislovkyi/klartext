@@ -11,7 +11,7 @@ public static class GiroCode
     /// <summary>Null if the invoice cannot be paid by a SEPA transfer.</summary>
     public static string? For(Invoice invoice)
     {
-        if (invoice.IsCredit) return null; // the account in there is the seller's, and nobody should pay into it
+        if (invoice.IsCredit || invoice.IsSelfBilled) return null; // the account belongs to the one who gets the money, or to the reader
         var payment = invoice.Payment;
         var amount = invoice.Totals.Payable;
         var name = payment.AccountName ?? invoice.Payee ?? invoice.Seller.Name;

@@ -52,6 +52,37 @@ public class ChecksTests
     }
 
     [Fact]
+    public void Notices_a_tax_rate_that_is_missing_altogether()
+    {
+        // everything that is there adds up, only the 7% are gone
+        var invoice = Good with
+        {
+            Taxes = [Good.Taxes[0]],
+            Totals = Good.Totals with { Tax = 51.30m, Gross = 421.30m, Payable = 321.30m },
+        };
+
+        Assert.Equal(new Check(CheckKind.TaxBases, false, 100, 0, "7"), Failed(invoice));
+    }
+
+    [Fact]
+    public void Notices_a_wrong_total_of_discounts()
+    {
+        var invoice = Good with { Totals = Good.Totals with { Allowances = 20 } };
+
+        Assert.Equal(new Check(CheckKind.AdjustmentTotals, false, 30, 20), Failed(invoice));
+    }
+
+    [Theory]
+    [InlineData("urn:factur-x.eu:1p0:minimum")]
+    [InlineData("urn:factur-x.eu:1p0:basicwl")]
+    public void Does_not_miss_lines_in_a_profile_that_has_none(string guideline)
+    {
+        var invoice = Good with { Guideline = guideline, Lines = [], Adjustments = [], Taxes = [], Totals = new() { Net = 100, Tax = 19, Gross = 119, Payable = 119 } };
+
+        Assert.All(Checks.Run(invoice), c => Assert.True(c.Passed, c.ToString()));
+    }
+
+    [Fact]
     public void Notices_a_forgotten_down_payment()
     {
         var invoice = Good with { Totals = Good.Totals with { Payable = 428.30m } };
@@ -90,6 +121,7 @@ public class ChecksTests
         Assert.Null(GiroCode.For(Good with { Payment = Good.Payment with { MeansCode = "59" } }));
         Assert.Null(GiroCode.For(Good with { Currency = "CHF" }));
         Assert.Null(GiroCode.For(Good with { TypeCode = "381" })); // here the seller has to pay
+        Assert.Null(GiroCode.For(Good with { TypeCode = "389" })); // here the buyer has written it, and the seller reads it
         Assert.Null(GiroCode.For(Good with { Totals = Good.Totals with { Payable = 0 } }));
         Assert.Null(GiroCode.For(Good with { Payment = Good.Payment with { Iban = "DE03120300000000202051" } }));
     }

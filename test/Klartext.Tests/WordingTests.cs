@@ -34,6 +34,17 @@ public class WordingTests
     }
 
     [Fact]
+    public void Knows_that_the_buyer_can_write_the_invoice()
+    {
+        var bill = Bill with { TypeCode = "389", Buyer = new Party { Name = "Storch" } };
+
+        Assert.Equal("Storch pays you €1,234.50 by 14 January 2027.", Headline.For(bill, Language.English));
+        Assert.Equal("Storch zahlt dir 1.234,50 €.", Headline.For(bill with { Due = null }, Language.German));
+        Assert.Equal("You owe Storch €1,234.50.", Headline.For(bill with { TypeCode = "261" }, Language.English));
+        Assert.Null(Headline.Details(bill, [], Language.English, Today));
+    }
+
+    [Fact]
     public void Does_not_rush_you_when_the_money_comes_to_you()
     {
         Assert.Null(Headline.Details(Bill with { TypeCode = "381" }, [], Language.English, Today));

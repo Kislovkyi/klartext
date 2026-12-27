@@ -4,6 +4,7 @@ public enum CheckKind
 {
     LineAmounts,
     LineTotal,
+    AdjustmentTotals,
     NetTotal,
     TaxBases,
     TaxAmounts,
@@ -32,17 +33,24 @@ public static class Checks
 
     public static IReadOnlyList<Check> Run(Invoice invoice) =>
     [
-        CheckLines(invoice),
-        Compare(CheckKind.LineTotal, invoice.Lines.Sum(l => l.Net), invoice.Totals.Lines),
-        Compare(CheckKind.NetTotal, invoice.Totals.Lines + invoice.Adjustments.Sum(a => a.Effect), invoice.Totals.Net),
-        CheckTaxBases(invoice),
-        CheckTaxAmounts(invoice),
+        .. invoice.IsSummary ? [] : CheckDetails(invoice),
         Compare(CheckKind.GrossTotal, invoice.Totals.Net + invoice.Totals.Tax, invoice.Totals.Gross),
         Compare(CheckKind.Payable, invoice.Totals.Gross - invoice.Totals.Prepaid + invoice.Totals.Rounding + invoice.Totals.ForOthers, invoice.Totals.Payable),
         .. CheckAccount(invoice),
         new(CheckKind.SellerTaxId, (invoice.Seller.VatId ?? invoice.Seller.TaxNumber) is not null),
         new(CheckKind.DeliveryDate, invoice.Delivered is not null || invoice.Period is not null || invoice.Lines.Any(l => l.Period is not null)),
         .. CheckBuyerReference(invoice),
+    ];
+
+    /// <summary>Everything that needs the lines, the discounts and the tax groups and not only the totals.</summary>
+    private static IEnumerable<Check> CheckDetails(Invoice invoice) =>
+    [
+        CheckLines(invoice),
+        Compare(CheckKind.LineTotal, invoice.Lines.Sum(l => l.Net), invoice.Totals.Lines),
+        CheckAdjustments(invoice),
+        Compare(CheckKind.NetTotal, invoice.Totals.Lines + invoice.Adjustments.Sum(a => a.Effect), invoice.Totals.Net),
+        CheckTaxBases(invoice),
+        CheckTaxAmounts(invoice),
     ];
 
     private static Check Compare(CheckKind kind, decimal expected, decimal found) =>
@@ -58,14 +66,31 @@ public static class Checks
         return new(CheckKind.LineAmounts, true);
     }
 
-    /// <summary>Every tax rate has to cover exactly the lines, discounts and surcharges with that rate.</summary>
+    private static Check CheckAdjustments(Invoice invoice)
+    {
+        var allowances = Compare(CheckKind.AdjustmentTotals, invoice.Adjustments.Where(a => !a.IsCharge).Sum(a => a.Amount), invoice.Totals.Allowances);
+        return allowances.Passed ? Compare(CheckKind.AdjustmentTotals, invoice.Adjustments.Where(a => a.IsCharge).Sum(a => a.Amount), invoice.Totals.Charges) : allowances;
+    }
+
+    /// <summary>
+    /// Every tax rate has to cover exactly the lines, discounts and surcharges with that rate. And
+    /// every rate has to be there: a forgotten one makes the whole invoice too cheap, and all other
+    /// amounts still add up.
+    /// </summary>
     private static Check CheckTaxBases(Invoice invoice)
     {
+        var used = invoice.Lines.Select(l => (Category: l.TaxCategory, Rate: l.TaxRate ?? 0, Amount: l.Net))
+            .Concat(invoice.Adjustments.Select(a => (Category: a.TaxCategory, Rate: a.TaxRate ?? 0, Amount: a.Effect)));
+        foreach (var group in used.Where(u => u.Category is not null).GroupBy(u => (u.Category, u.Rate), u => u.Amount))
+        {
+            if (invoice.Taxes.Any(t => Same(group.Key.Category, group.Key.Rate, t))) continue;
+            return new(CheckKind.TaxBases, false, Cents(group.Sum()), 0, Rate(group.Key.Rate));
+        }
         foreach (var tax in invoice.Taxes)
         {
             var expected = invoice.Lines.Where(l => Same(l.TaxCategory, l.TaxRate, tax)).Sum(l => l.Net)
                 + invoice.Adjustments.Where(a => Same(a.TaxCategory, a.TaxRate, tax)).Sum(a => a.Effect);
-            if (Cents(expected) != Cents(tax.Base)) return new(CheckKind.TaxBases, false, Cents(expected), tax.Base, Rate(tax));
+            if (Cents(expected) != Cents(tax.Base)) return new(CheckKind.TaxBases, false, Cents(expected), tax.Base, Rate(tax.Rate));
         }
         return new(CheckKind.TaxBases, true);
     }
@@ -75,7 +100,7 @@ public static class Checks
         foreach (var tax in invoice.Taxes)
         {
             var expected = Cents(tax.Base * (tax.Rate ?? 0) / 100);
-            if (Math.Abs(expected - tax.Amount) > LineTolerance) return new(CheckKind.TaxAmounts, false, expected, tax.Amount, Rate(tax));
+            if (Math.Abs(expected - tax.Amount) > LineTolerance) return new(CheckKind.TaxAmounts, false, expected, tax.Amount, Rate(tax.Rate));
         }
         return Compare(CheckKind.TaxAmounts, invoice.Taxes.Sum(t => t.Amount), invoice.Totals.Tax) with { Where = null };
     }
@@ -93,7 +118,7 @@ public static class Checks
 
     private static bool Same(string? category, decimal? rate, TaxGroup tax) => category == tax.Category && (rate ?? 0) == (tax.Rate ?? 0);
 
-    private static string Rate(TaxGroup tax) => $"{tax.Rate ?? 0:0.##}";
+    private static string Rate(decimal? rate) => $"{rate ?? 0:0.##}";
 
     private static decimal Cents(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
 }

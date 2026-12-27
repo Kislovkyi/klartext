@@ -156,7 +156,7 @@ internal static class CiiReader
     }
 
     private static Adjustment ReadAdjustment(XElement a) => new(
-        IsCharge: a.Text("ChargeIndicator/Indicator") == "true",
+        IsCharge: a.Flag("ChargeIndicator/Indicator"),
         Amount: a.Amount("ActualAmount"),
         Reason: a.Text("Reason"),
         Percent: a.Number("CalculationPercent"),

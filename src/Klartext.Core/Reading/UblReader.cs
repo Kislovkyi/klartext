@@ -136,7 +136,7 @@ internal static class UblReader
     }
 
     private static Adjustment ReadAdjustment(XElement a) => new(
-        IsCharge: a.Text("ChargeIndicator") == "true",
+        IsCharge: a.Flag("ChargeIndicator"),
         Amount: a.Amount("Amount"),
         Reason: a.Text("AllowanceChargeReason"),
         Percent: a.Number("MultiplierFactorNumeric"),

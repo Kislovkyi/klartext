@@ -36,6 +36,9 @@ internal static class XmlNavigation
 
     public static decimal Amount(this XElement? element, string path) => element.Number(path) ?? 0;
 
+    /// <summary>XML Schema allows to write true as 1.</summary>
+    public static bool Flag(this XElement? element, string path) => element.Text(path) is "true" or "1";
+
     /// <summary>UBL writes 2026-01-31, CII writes 20260131.</summary>
     public static DateOnly? Date(this XElement? element, string path)
     {
