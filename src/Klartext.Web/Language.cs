@@ -60,7 +60,8 @@ public sealed class Language
 
     public string DocumentName(string typeCode) => typeCode switch
     {
-        "381" or "396" or "81" or "83" => this["Gutschrift", "Credit note"],
+        "261" => this["Storno einer Gutschrift", "Self-billed credit note"],
+        "81" or "83" or "262" or "296" or "308" or "381" or "396" or "420" or "458" or "532" => this["Gutschrift", "Credit note"],
         "384" => this["Korrekturrechnung", "Corrected invoice"],
         "326" => this["Teilrechnung", "Partial invoice"],
         "386" => this["Vorauszahlungsrechnung", "Prepayment invoice"],

@@ -8,7 +8,16 @@ public static class Headline
         var amount = say.Money(Math.Abs(invoice.Totals.Payable), invoice.Currency);
         var seller = invoice.Payee ?? invoice.Seller.Name ?? "?";
 
+        if (invoice.Totals.Payable == 0 && invoice.IsSelfBilled) return say["Es ist nichts mehr offen.", "There is nothing left to pay."];
         if (invoice.Totals.Payable == 0) return say[$"An {seller} ist nichts mehr zu zahlen.", $"There is nothing left to pay to {seller}."];
+        if (invoice.IsSelfBilled)
+        {
+            var buyer = invoice.Buyer.Name ?? "?";
+            if (invoice.IsCredit) return say[$"Du schuldest {buyer} {amount}.", $"You owe {buyer} {amount}."];
+            return invoice.Due is { } day
+                ? say[$"{buyer} zahlt dir {amount} bis zum {say.LongDate(day)}.", $"{buyer} pays you {amount} by {say.LongDate(day)}."]
+                : say[$"{buyer} zahlt dir {amount}.", $"{buyer} pays you {amount}."];
+        }
         if (invoice.IsCredit) return say[$"{seller} schreibt dir {amount} gut.", $"{seller} credits you {amount}."];
         if (invoice.Payment.IsDirectDebit) return say[$"{seller} bucht {amount} von deinem Konto ab.", $"{seller} will take {amount} from your account."];
         return invoice.Due is { } due
@@ -23,7 +32,7 @@ public static class Headline
         {
             return say["Aber noch nicht gleich: Diese Rechnung enthält Fehler.", "But not just yet: there are mistakes in this invoice."];
         }
-        if (invoice.IsCredit || invoice.Totals.Payable == 0 || invoice.Payment.IsDirectDebit) return null;
+        if (invoice.IsCredit || invoice.IsSelfBilled || invoice.Totals.Payable == 0 || invoice.Payment.IsDirectDebit) return null;
         var sentences = new List<string>();
 
         if (invoice.Due is { } due)

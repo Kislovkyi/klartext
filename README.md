@@ -53,12 +53,14 @@ Add `#example` or `#mistakes` to the address to open one of the invented invoice
 ```
 src/Klartext.Core   reading, checking, payment code. No dependencies.
 src/Klartext.Web    Blazor WebAssembly, one page, plain CSS
-test/               246 tests
+test/               the official samples, and what could be wrong with them
 ```
 
 **Two formats, one model.** UBL and CII share nothing but their meaning. [`UblReader`](src/Klartext.Core/Reading/UblReader.cs) and [`CiiReader`](src/Klartext.Core/Reading/CiiReader.cs) both turn into the same [`Invoice`](src/Klartext.Core/Invoice.cs), and nothing after that knows which one it was.
 
-**The readers test each other.** KoSIT publishes a test suite with 86 invoices, most of them once per format. The tests read each pair and compare everything, field by field, so a value that one reader puts in the wrong place shows up at once. It also turned up a few pairs in the suite that do not match each other.
+**The readers test each other.** KoSIT publishes a test suite with 86 files, 40 invoices in both formats and six in one. The tests read each pair and compare everything, field by field, so a value that one reader puts in the wrong place shows up at once. It also turned up eight pairs in the suite [that do not match each other](test/Klartext.Tests/OfficialSamplesTests.cs).
+
+**Every mistake is made once.** [`MistakesTests`](test/Klartext.Tests/MistakesTests.cs) takes each of these 86 files, makes one amount in it wrong by a euro, and expects a check to fail. Then the next amount, and so on, through all of them. It does the same with every tax rate that could be missing.
 
 **PDFs without a PDF library.** The attachment in a ZUGFeRD file is an ordinary compressed stream. [`PdfAttachment`](src/Klartext.Core/Reading/PdfAttachment.cs) does not follow the structure of the document, it looks at every stream and takes the one that is an invoice. That is ninety lines instead of a dependency.
 

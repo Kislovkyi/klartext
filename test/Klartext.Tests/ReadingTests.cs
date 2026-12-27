@@ -43,6 +43,18 @@ public class ReadingTests
         Assert.True(Checks.Run(invoice).Single(c => c.Kind == CheckKind.LineAmounts).Passed);
     }
 
+    [Theory]
+    [InlineData("true", 5)]
+    [InlineData("1", 5)]
+    [InlineData("false", -5)]
+    [InlineData("0", -5)]
+    public void Knows_both_ways_to_write_true(string indicator, int effect)
+    {
+        var xml = CreditNote.Replace("<cac:CreditNoteLine>", $"<cac:AllowanceCharge><cbc:ChargeIndicator>{indicator}</cbc:ChargeIndicator><cbc:Amount>5</cbc:Amount></cac:AllowanceCharge><cac:CreditNoteLine>", StringComparison.Ordinal);
+
+        Assert.Equal(effect, Assert.Single(InvoiceFile.Read(Encoding.UTF8.GetBytes(xml)).Invoice.Adjustments).Effect);
+    }
+
     [Fact]
     public void Takes_the_subject_code_off_a_note_but_leaves_other_hashes_alone() =>
         Assert.Equal(["HRB 1", "#1 in town"], InvoiceFile.Read(Xml).Invoice.Notes);

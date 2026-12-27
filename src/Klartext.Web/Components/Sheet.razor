@@ -99,7 +99,7 @@
                     <div><dt>@Say["Rundung", "Rounding"]</dt><dd>@Say.Amount(Invoice.Totals.Rounding)</dd></div>
                 }
             }
-            <div class="payable"><dt>@(Invoice.IsCredit ? Say["Du bekommst", "You get back"] : Say["Zu zahlen", "To pay"])</dt><dd>@Say.Money(Invoice.IsCredit ? Math.Abs(Invoice.Totals.Payable) : Invoice.Totals.Payable, Invoice.Currency)</dd></div>
+            <div class="payable"><dt>@(Invoice.IsCredit != Invoice.IsSelfBilled ? Say["Du bekommst", Invoice.IsSelfBilled ? "You get" : "You get back"] : Say["Zu zahlen", "To pay"])</dt><dd>@Say.Money(Invoice.IsCredit ? Math.Abs(Invoice.Totals.Payable) : Invoice.Totals.Payable, Invoice.Currency)</dd></div>
         </dl>
 
         <section class="notes">

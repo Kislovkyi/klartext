@@ -10,7 +10,7 @@ namespace Klartext.Tests;
 /// </summary>
 public class OfficialSamplesTests
 {
-    private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Samples");
+    internal static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Samples");
 
     public static TheoryData<string> All => [.. Directory.EnumerateFiles(Folder, "*.xml").Select(f => Path.GetFileName(f)).Order()];
 
