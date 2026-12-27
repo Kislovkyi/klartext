@@ -30,6 +30,12 @@ public sealed record InvoiceFile(Invoice Invoice, byte[] Xml, bool FromPdf)
 {
     private const int LargestDocument = 100 * 1024 * 1024;
 
+    /// <summary>The official samples have nine levels at most.</summary>
+    private const int DeepestElement = 100;
+
+    /// <summary>Lines can have parts, and these can have parts again. The official samples stop at three.</summary>
+    internal const int DeepestLine = 8;
+
     /// <exception cref="InvoiceException">The file holds no invoice that can be read.</exception>
     public static InvoiceFile Read(byte[] file)
     {
@@ -60,6 +66,14 @@ public sealed record InvoiceFile(Invoice Invoice, byte[] Xml, bool FromPdf)
         };
         try
         {
+            // a tree takes minutes to build when a hundred thousand elements are inside of each other
+            using (var scan = XmlReader.Create(new MemoryStream(xml), settings))
+            {
+                while (scan.Read())
+                {
+                    if (scan.Depth > DeepestElement) throw new InvoiceException(Problem.NotAnInvoice);
+                }
+            }
             using var reader = XmlReader.Create(new MemoryStream(xml), settings);
             return XElement.Load(reader);
         }

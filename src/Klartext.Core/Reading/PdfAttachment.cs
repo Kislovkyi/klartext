@@ -7,7 +7,8 @@ namespace Klartext.Reading;
 /// ZUGFeRD and Factur-X are PDFs with the invoice attached as XML. Getting at it by the book
 /// means a complete PDF parser with cross-reference tables, object streams and name trees. But
 /// the attachment is an ordinary stream, so it is enough to look at every stream in the file,
-/// inflate it if necessary, and take the one that turns out to be an invoice.
+/// inflate it if necessary, and take the one that turns out to be an invoice. A PDF is changed by
+/// writing the new version of an object behind the old one, so the last one counts.
 /// </summary>
 internal static class PdfAttachment
 {
@@ -19,11 +20,14 @@ internal static class PdfAttachment
     public static byte[] FindInvoice(byte[] pdf)
     {
         var position = 0;
+        byte[]? invoice = null;
         while (NextStream(pdf, ref position) is { } data)
         {
-            if (LooksLikeInvoice(data.Span)) return data.ToArray();
-            if (Inflate(data) is { } inflated && LooksLikeInvoice(inflated)) return inflated;
+            if (LooksLikeInvoice(data.Span)) invoice = data.ToArray();
+            else if (Inflate(data) is { } inflated && LooksLikeInvoice(inflated)) invoice = inflated;
         }
+        if (invoice is not null) return invoice;
+
         // the content of an encrypted file is noise, so this is the only way to tell
         throw new InvoiceException(pdf.AsSpan().IndexOf("/Encrypt"u8) >= 0 ? Problem.EncryptedPdf : Problem.PdfWithoutXml);
     }
@@ -36,9 +40,11 @@ internal static class PdfAttachment
             if (found < 0) return null;
             var start = position + found + "stream"u8.Length;
             position = start;
-            if (found >= 3 && pdf.AsSpan(start - 9, 3).SequenceEqual("end"u8)) continue;
+            // the word can be anywhere, but only behind a dictionary and at the end of a line it is the keyword
+            if (!pdf.AsSpan(0, start - "stream"u8.Length).TrimEnd(" \t\r\n\0\f"u8).EndsWith(">>"u8)) continue;
+            if (start == pdf.Length || pdf[start] is not ((byte)'\r' or (byte)'\n')) continue;
 
-            if (start < pdf.Length && pdf[start] == '\r') start++;
+            if (pdf[start] == '\r') start++;
             if (start < pdf.Length && pdf[start] == '\n') start++;
             var length = pdf.AsSpan(start).IndexOf("endstream"u8);
             if (length < 0) return null;
@@ -88,6 +94,7 @@ internal static class PdfAttachment
         return StartsLikeXml(start)
             && (start.IndexOf("CrossIndustryInvoice"u8) >= 0
                 || start.IndexOf("CrossIndustryDocument"u8) >= 0
-                || start.IndexOf("urn:oasis:names:specification:ubl:schema:xsd:Invoice"u8) >= 0);
+                || start.IndexOf("urn:oasis:names:specification:ubl:schema:xsd:Invoice"u8) >= 0
+                || start.IndexOf("urn:oasis:names:specification:ubl:schema:xsd:CreditNote"u8) >= 0);
     }
 }

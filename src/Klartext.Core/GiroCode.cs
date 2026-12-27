@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace Klartext;
 
@@ -15,10 +16,10 @@ public static class GiroCode
         var payment = invoice.Payment;
         var amount = invoice.Totals.Payable;
         var name = payment.AccountName ?? invoice.Payee ?? invoice.Seller.Name;
-        if (!payment.IsTransfer || payment.Iban is not { } iban || !Iban.IsValid(iban) || name is null) return null;
+        if (!payment.IsTransfer || payment.Iban is not { } iban || !Iban.IsSepa(iban) || name is null) return null;
         if (invoice.Currency != "EUR" || amount is < 0.01m or > 999_999_999.99m) return null;
 
-        return string.Join('\n',
+        var start = string.Join('\n',
             "BCD",
             "002", // version that allows to leave out the BIC
             "1", // UTF-8
@@ -29,12 +30,22 @@ public static class GiroCode
             string.Create(CultureInfo.InvariantCulture, $"EUR{amount:0.00}"),
             "", // purpose code
             "", // structured reference
-            Cut(payment.Remittance ?? invoice.Number, 140));
+            "");
+        return start + Cut(payment.Remittance ?? invoice.Number, 140, Largest - Encoding.UTF8.GetByteCount(start));
     }
 
-    private static string Cut(string text, int length)
+    /// <summary>The largest code that banking apps have to read, in bytes. An umlaut has two.</summary>
+    private const int Largest = 331;
+
+    private static string Cut(string text, int characters, int bytes = int.MaxValue)
     {
-        text = text.ReplaceLineEndings(" ").Trim();
-        return text.Length <= length ? text : text[..length];
+        var cut = new StringBuilder();
+        foreach (var rune in text.ReplaceLineEndings(" ").Trim().EnumerateRunes())
+        {
+            bytes -= rune.Utf8SequenceLength;
+            if (bytes < 0 || cut.Length + rune.Utf16SequenceLength > characters) break;
+            cut.Append(rune);
+        }
+        return cut.ToString();
     }
 }

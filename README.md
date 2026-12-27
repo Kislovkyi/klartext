@@ -62,9 +62,9 @@ test/               the official samples, and what could be wrong with them
 
 **Every mistake is made once.** [`MistakesTests`](test/Klartext.Tests/MistakesTests.cs) takes each of these 86 files, makes one amount in it wrong by a euro, and expects a check to fail. Then the next amount, and so on, through all of them. It does the same with every tax rate that could be missing.
 
-**PDFs without a PDF library.** The attachment in a ZUGFeRD file is an ordinary compressed stream. [`PdfAttachment`](src/Klartext.Core/Reading/PdfAttachment.cs) does not follow the structure of the document, it looks at every stream and takes the one that is an invoice. That is ninety lines instead of a dependency.
+**PDFs without a PDF library.** The attachment in a ZUGFeRD file is an ordinary compressed stream. [`PdfAttachment`](src/Klartext.Core/Reading/PdfAttachment.cs) does not follow the structure of the document, it looks at every stream and takes the one that is an invoice. That is a hundred lines instead of a dependency, tested with a PDF that three other libraries have made and changed.
 
-**Files from strangers.** No DTDs, no external entities, a limit on how far a stream may inflate, and cells that Excel would run as a formula are defused in the export.
+**Files from strangers.** Invoices come by email from people nobody knows. No DTDs, no external entities, limits for nesting, numbers and inflated streams, and cells that Excel would run as a formula are defused in the export. [300 random files](test/Klartext.Tests/StrangersTests.cs) with missing, doubled and poisoned elements make sure that a broken invoice gets an answer and not a broken page.
 
 ## License
 

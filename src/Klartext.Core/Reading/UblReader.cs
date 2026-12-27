@@ -48,7 +48,7 @@ internal static class UblReader
                 Terms = terms.Text,
                 CashDiscounts = terms.Discounts,
             },
-            Lines = [.. root.Elements().Where(e => e.Name.LocalName is "InvoiceLine" or "CreditNoteLine").Select(ReadLine)],
+            Lines = [.. root.Elements().Where(e => e.Name.LocalName is "InvoiceLine" or "CreditNoteLine").Select(l => ReadLine(l, 0))],
             Adjustments = [.. root.All("AllowanceCharge").Select(ReadAdjustment)],
             Taxes = [.. tax.All("TaxSubtotal").Select(ReadTax)],
             Totals = new Totals
@@ -110,7 +110,7 @@ internal static class UblReader
         Country = address.Text("Country/IdentificationCode"),
     };
 
-    private static Line ReadLine(XElement line)
+    private static Line ReadLine(XElement line, int depth)
     {
         var item = line.At("Item");
         var quantity = line.At("InvoicedQuantity") ?? line.At("CreditedQuantity");
@@ -124,14 +124,14 @@ internal static class UblReader
             Quantity = line.Number(quantity?.Name.LocalName ?? "InvoicedQuantity") ?? 0,
             Unit = quantity.Attr("unitCode"),
             Price = line.Amount("Price/PriceAmount"),
-            PriceQuantity = line.Number("Price/BaseQuantity") is { } q and not 0 ? q : 1,
+            PriceQuantity = line.PriceQuantity("Price/BaseQuantity"),
             Net = line.Amount("LineExtensionAmount"),
             TaxCategory = item.Text("ClassifiedTaxCategory/ID"),
             TaxRate = item.Number("ClassifiedTaxCategory/Percent"),
             Period = ReadPeriod(line),
             Adjustments = [.. line.All("AllowanceCharge").Select(ReadAdjustment)],
             Details = [.. item.All("AdditionalItemProperty").Select(p => new Detail(p.Text("Name") ?? "", p.Text("Value") ?? ""))],
-            Parts = [.. line.All("SubInvoiceLine").Select(ReadLine)],
+            Parts = depth == InvoiceFile.DeepestLine ? [] : [.. line.All("SubInvoiceLine").Select(l => ReadLine(l, depth + 1))],
         };
     }
 

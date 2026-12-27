@@ -33,6 +33,6 @@ internal static partial class PaymentTerms
 
     private static decimal Parse(string number) => decimal.Parse(number, CultureInfo.InvariantCulture);
 
-    [GeneratedRegex(@"^#SKONTO#TAGE=(?<days>\d{1,4})#PROZENT=(?<percent>\d{1,3}(\.\d+)?)#(BASISBETRAG=(?<base>-?\d+(\.\d+)?)#)?$")]
+    [GeneratedRegex(@"^#SKONTO#TAGE=(?<days>[0-9]{1,4})#PROZENT=(?<percent>[0-9]{1,3}(\.[0-9]{1,6})?)#(BASISBETRAG=(?<base>-?[0-9]{1,11}(\.[0-9]{1,6})?)#)?$")]
     private static partial Regex Skonto();
 }
