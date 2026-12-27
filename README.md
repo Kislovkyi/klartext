@@ -2,7 +2,12 @@
 
 Open a German e-invoice and read it like a letter.
 
-![The app says "Pay €685.74 to Rösterei Kranich GmbH by 14 January 2027" above the invoice, with a list of checks next to it](docs/images/invoice.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cover.png">
+  <img src="docs/images/cover.webp" alt="The XML of an invoice turns into a letter, then a filled-in bank transfer with a QR code slides in" width="100%">
+</picture>
+
+**[Try it in your browser](https://kislovkyi.github.io/klartext/)** or open [an invented invoice](https://kislovkyi.github.io/klartext/#example) and [one with mistakes](https://kislovkyi.github.io/klartext/#mistakes).
 
 Since 2025 every business in Germany has to accept e-invoices from other businesses, and from January 2027 the larger ones have to send them. So people who used to get a letter now get this:
 
@@ -14,6 +19,8 @@ Since 2025 every business in Germany has to accept e-invoices from other busines
 ```
 
 *Klartext* is German for saying it plainly. Drop the file in and the first line tells you who wants how much by when. Below it is the invoice as a proper letter, in German or English.
+
+![The app says "Pay €685.74 to Rösterei Kranich GmbH by 14 January 2027" above the invoice, with a list of checks next to it](docs/images/invoice.png)
 
 - Reads **XRechnung** in both of its XML formats and **ZUGFeRD / Factur-X**, where the XML hides inside of a PDF
 - Calculates everything again and points at what is wrong
@@ -29,7 +36,7 @@ It runs completely in your browser. Invoices are nobody else's business, so ther
 
 This is not a validator. Whether a file follows all the rules of XRechnung is what the [official tool of KoSIT](https://github.com/itplr-kosit/validator) is for. klartext does what a careful bookkeeper would do before paying: multiply, add up, compare, check the digits of the IBAN.
 
-## Run it
+## Run it yourself
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
