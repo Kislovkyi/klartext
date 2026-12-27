@@ -1,7 +1,7 @@
 @using Net.Codecrete.QrCodeGenerator
 
 @* The form that used to hang at the bottom of paper invoices, with one box per character. *@
-@if (Invoice.Payment is { IsTransfer: true, Iban: { } iban } payment && Invoice.Totals.Payable > 0)
+@if (Invoice.Payment is { IsTransfer: true, Iban: { } iban } payment && !Invoice.IsCredit && Invoice.Totals.Payable > 0)
 {
     <section class="slip" aria-label="@Say["Überweisung", "Bank transfer"]">
         <div class="fields">

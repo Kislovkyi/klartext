@@ -7,10 +7,9 @@ public static class Headline
     {
         var amount = say.Money(Math.Abs(invoice.Totals.Payable), invoice.Currency);
         var seller = invoice.Payee ?? invoice.Seller.Name ?? "?";
-        var isCredit = invoice.TypeCode is "381" or "396" or "81" or "83" || invoice.Totals.Payable < 0;
 
         if (invoice.Totals.Payable == 0) return say[$"An {seller} ist nichts mehr zu zahlen.", $"There is nothing left to pay to {seller}."];
-        if (isCredit) return say[$"{seller} schreibt dir {amount} gut.", $"{seller} credits you {amount}."];
+        if (invoice.IsCredit) return say[$"{seller} schreibt dir {amount} gut.", $"{seller} credits you {amount}."];
         if (invoice.Payment.IsDirectDebit) return say[$"{seller} bucht {amount} von deinem Konto ab.", $"{seller} will take {amount} from your account."];
         return invoice.Due is { } due
             ? say[$"Zahle {amount} bis zum {say.LongDate(due)} an {seller}.", $"Pay {amount} to {seller} by {say.LongDate(due)}."]
@@ -24,7 +23,7 @@ public static class Headline
         {
             return say["Aber noch nicht gleich: Diese Rechnung enthält Fehler.", "But not just yet: there are mistakes in this invoice."];
         }
-        if (invoice.Totals.Payable <= 0 || invoice.Payment.IsDirectDebit) return null;
+        if (invoice.IsCredit || invoice.Totals.Payable == 0 || invoice.Payment.IsDirectDebit) return null;
         var sentences = new List<string>();
 
         if (invoice.Due is { } due)

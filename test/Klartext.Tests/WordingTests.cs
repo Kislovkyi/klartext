@@ -34,6 +34,15 @@ public class WordingTests
     }
 
     [Fact]
+    public void Does_not_rush_you_when_the_money_comes_to_you()
+    {
+        Assert.Null(Headline.Details(Bill with { TypeCode = "381" }, [], Language.English, Today));
+        Assert.True((Bill with { TypeCode = "381" }).IsCredit);
+        Assert.True((Bill with { Totals = new() { Payable = -5 } }).IsCredit);
+        Assert.False(Bill.IsCredit);
+    }
+
+    [Fact]
     public void Offers_the_discount_that_can_still_be_had() =>
         Assert.Equal("That is 25 days from now. If you pay by 25 December 2026, you get 2% off and pay only €1,209.81.", Headline.Details(Bill, [], Language.English, Today));
 

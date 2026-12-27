@@ -51,7 +51,7 @@ Add `#example` or `#mistakes` to the address to open one of the invented invoice
 ```
 src/Klartext.Core   reading, checking, payment code. No dependencies.
 src/Klartext.Web    Blazor WebAssembly, one page, plain CSS
-test/               245 tests
+test/               246 tests
 ```
 
 **Two formats, one model.** UBL and CII share nothing but their meaning. [`UblReader`](src/Klartext.Core/Reading/UblReader.cs) and [`CiiReader`](src/Klartext.Core/Reading/CiiReader.cs) both turn into the same [`Invoice`](src/Klartext.Core/Invoice.cs), and nothing after that knows which one it was.

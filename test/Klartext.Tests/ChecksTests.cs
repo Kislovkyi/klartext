@@ -89,6 +89,7 @@ public class ChecksTests
     {
         Assert.Null(GiroCode.For(Good with { Payment = Good.Payment with { MeansCode = "59" } }));
         Assert.Null(GiroCode.For(Good with { Currency = "CHF" }));
+        Assert.Null(GiroCode.For(Good with { TypeCode = "381" })); // here the seller has to pay
         Assert.Null(GiroCode.For(Good with { Totals = Good.Totals with { Payable = 0 } }));
         Assert.Null(GiroCode.For(Good with { Payment = Good.Payment with { Iban = "DE03120300000000202051" } }));
     }

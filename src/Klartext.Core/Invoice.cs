@@ -58,6 +58,12 @@ public sealed record Invoice
     public IReadOnlyList<TaxGroup> Taxes { get; init; } = [];
 
     public Totals Totals { get; init; } = new();
+
+    /// <summary>
+    /// The seller owes the buyer. A credit note says so with its type and usually has positive amounts,
+    /// an ordinary invoice can still end below zero.
+    /// </summary>
+    public bool IsCredit => TypeCode is "381" or "396" or "81" or "83" || Totals.Payable < 0;
     public IReadOnlyList<Attachment> Attachments { get; init; } = [];
 }
 
