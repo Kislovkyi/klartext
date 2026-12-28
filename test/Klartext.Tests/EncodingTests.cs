@@ -46,6 +46,17 @@ public class EncodingTests
         Assert.Equal(Seller, SellerOf(CodePagesEncodingProvider.Instance.GetEncoding(1252)!.GetBytes(Xml("ISO-8859-1", Seller))));
 
     [Theory]
+    [InlineData("windows-1252")]
+    [InlineData("ISO-8859-1")]
+    [InlineData("UTF-8")]
+    public void Believes_the_mark_of_UTF_8_and_not_the_declaration_behind_it(string name) =>
+        Assert.Equal(Seller, SellerOf([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(Xml(name, Seller))]));
+
+    [Fact]
+    public void Calls_a_file_damaged_if_its_mark_is_wrong_too() =>
+        Assert.Equal(Problem.BrokenXml, Assert.Throws<InvoiceException>(() => SellerOf([.. Encoding.UTF8.GetPreamble(), .. Encoding.Latin1.GetBytes(Xml("UTF-8", "Käthe"))])).Problem);
+
+    [Theory]
     [InlineData("UTF-8")] // the umlaut is not UTF-8
     [InlineData("klingon")]
     public void Does_not_guess(string name) =>
