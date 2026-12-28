@@ -64,10 +64,11 @@ public sealed record InvoiceFile(Invoice Invoice, byte[] Xml, bool FromPdf)
             XmlResolver = null,
             MaxCharactersInDocument = LargestDocument,
         };
-        var text = XmlText.Decode(xml);
-        XmlReader Open() => text is null ? XmlReader.Create(new MemoryStream(xml), settings) : XmlReader.Create(new StringReader(text), settings);
         try
         {
+            var text = XmlText.Decode(xml);
+            XmlReader Open() => text is null ? XmlReader.Create(new MemoryStream(xml), settings) : XmlReader.Create(new StringReader(text), settings);
+
             // a tree takes minutes to build when a hundred thousand elements are inside of each other
             using (var scan = Open())
             {
@@ -79,7 +80,7 @@ public sealed record InvoiceFile(Invoice Invoice, byte[] Xml, bool FromPdf)
             using var reader = Open();
             return XElement.Load(reader);
         }
-        catch (XmlException e)
+        catch (Exception e) when (e is XmlException or DecoderFallbackException)
         {
             throw new InvoiceException(Problem.BrokenXml, e);
         }
