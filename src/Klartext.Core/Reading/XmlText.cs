@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -13,6 +14,25 @@ internal static partial class XmlText
     private const string Windows1252 = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ";
 
     private static readonly UTF8Encoding Utf8 = new(false, throwOnInvalidBytes: true);
+
+    /// <summary>
+    /// The file without white space in front. An empty line gets there easily when the XML comes out of an email or a script,
+    /// but nothing may stand before a declaration, so XmlReader would refuse the whole file.
+    /// </summary>
+    public static byte[] TrimStart(byte[] xml)
+    {
+        // it can also be in front of the byte order mark, if a script writes it before it adds a finished file
+        var file = xml.AsSpan().TrimStart(" \t\r\n"u8);
+        var (mark, blank) = file switch
+        {
+            [0xEF, 0xBB, 0xBF, ..] => (3, file[3..].IndexOfAnyExcept(" \t\r\n"u8)),
+            // UTF-16 has two bytes for every character, and one of its two kinds has them the other way round
+            [0xFF, 0xFE, ..] => (2, 2 * MemoryMarshal.Cast<byte, char>(file[2..]).IndexOfAnyExcept(" \t\r\n")),
+            [0xFE, 0xFF, ..] => (2, 2 * MemoryMarshal.Cast<byte, char>(file[2..]).IndexOfAnyExcept("\u2000\u0900\u0D00\u0A00")),
+            _ => (0, 0),
+        };
+        return file.Length == xml.Length && blank <= 0 ? xml : [.. file[..mark], .. file[(mark + Math.Max(blank, 0))..]];
+    }
 
     /// <summary>The text of the file, or null if XmlReader can read it by itself.</summary>
     /// <exception cref="DecoderFallbackException">The file is not in the encoding that it starts with.</exception>

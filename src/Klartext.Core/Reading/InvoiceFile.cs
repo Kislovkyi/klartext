@@ -25,7 +25,7 @@ public sealed class InvoiceException(Problem problem, Exception? inner = null) :
     public Problem Problem { get; } = problem;
 }
 
-/// <param name="Xml">The XML the invoice was read from, also if it came out of a PDF.</param>
+/// <param name="Xml">The XML the invoice was read from, also if it came out of a PDF. White space in front of it is gone.</param>
 public sealed record InvoiceFile(Invoice Invoice, byte[] Xml, bool FromPdf)
 {
     private const int LargestDocument = 100 * 1024 * 1024;
@@ -40,7 +40,7 @@ public sealed record InvoiceFile(Invoice Invoice, byte[] Xml, bool FromPdf)
     public static InvoiceFile Read(byte[] file)
     {
         var fromPdf = PdfAttachment.IsPdf(file);
-        var xml = fromPdf ? PdfAttachment.FindInvoice(file) : file;
+        var xml = XmlText.TrimStart(fromPdf ? PdfAttachment.FindInvoice(file) : file);
         var root = Load(xml);
         var invoice = root.Name.LocalName switch
         {
@@ -54,7 +54,7 @@ public sealed record InvoiceFile(Invoice Invoice, byte[] Xml, bool FromPdf)
 
     private static XElement Load(byte[] xml)
     {
-        var start = Encoding.UTF8.GetString(xml, 0, Math.Min(xml.Length, 200)).TrimStart('\uFEFF', ' ', '\r', '\n', '\t');
+        var start = Encoding.UTF8.GetString(xml, 0, Math.Min(xml.Length, 200)).TrimStart('\uFEFF');
         if (!start.StartsWith('<') && !start.Contains('\0')) throw new InvoiceException(Problem.NotAnInvoice);
 
         // Invoices come from strangers: no DTDs, no external entities, no endless documents.
