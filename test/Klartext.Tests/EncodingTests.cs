@@ -56,6 +56,37 @@ public class EncodingTests
     public void Calls_a_file_damaged_if_its_mark_is_wrong_too() =>
         Assert.Equal(Problem.BrokenXml, Assert.Throws<InvoiceException>(() => SellerOf([.. Encoding.UTF8.GetPreamble(), .. Encoding.Latin1.GetBytes(Xml("UTF-8", "Käthe"))])).Problem);
 
+    /// <summary>Nothing may stand before a declaration, but an empty line is no reason to ask the seller for a new file.</summary>
+    [Theory]
+    [InlineData("UTF-8", false)]
+    [InlineData("UTF-8", true)]
+    [InlineData("windows-1252", false)]
+    [InlineData("utf-16", true)]
+    [InlineData("utf-16BE", true)]
+    public void Skips_white_space_in_front_of_the_declaration(string name, bool mark)
+    {
+        var encoding = CodePagesEncodingProvider.Instance.GetEncoding(name) ?? Encoding.GetEncoding(name);
+        byte[] start = mark ? encoding.GetPreamble() : [];
+        var xml = Xml(name, Seller);
+
+        foreach (var blank in new[] { "\n", "\r\n", " ", "\t \r\n\n", new string(' ', 5000) })
+        {
+            var file = InvoiceFile.Read([.. start, .. encoding.GetBytes(blank + xml)]);
+
+            Assert.Equal(Seller, file.Invoice.Seller.Name);
+            // the page offers this for saving, and other programs are strict as well
+            Assert.Equal([.. start, .. encoding.GetBytes(xml)], file.Xml);
+            Assert.Equal(Seller, SellerOf([.. Encoding.ASCII.GetBytes(blank), .. start, .. encoding.GetBytes(xml)]));
+        }
+    }
+
+    [Theory]
+    [InlineData("Your invoice:\n", Problem.NotAnInvoice)]
+    [InlineData("<!-- your invoice -->\n", Problem.BrokenXml)]
+    [InlineData("\u00A0\n", Problem.NotAnInvoice)]
+    public void Does_not_skip_anything_else(string text, Problem expected) =>
+        Assert.Equal(expected, Assert.Throws<InvoiceException>(() => SellerOf(Encoding.UTF8.GetBytes(text + Xml("UTF-8", Seller)))).Problem);
+
     [Theory]
     [InlineData("UTF-8")] // the umlaut is not UTF-8
     [InlineData("klingon")]

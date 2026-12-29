@@ -82,7 +82,13 @@ public class ReadingTests
         Assert.Equal(cii, file.Xml[..cii.Length]);
     }
 
+    [Fact]
+    public void Reads_an_attachment_that_starts_with_an_empty_line() =>
+        Assert.Equal("123456XX", InvoiceFile.Read(Pdf(Deflate([.. "\r\n"u8, .. File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Samples", "01.01a-INVOICE_uncefact.xml"))]))).Invoice.Number);
+
     [Theory]
+    [InlineData("", Problem.NotAnInvoice)]
+    [InlineData("\n \n", Problem.NotAnInvoice)]
     [InlineData("Hello", Problem.NotAnInvoice)]
     [InlineData("<html/>", Problem.NotAnInvoice)]
     [InlineData("<Invoice/>", Problem.NotAnInvoice)]
