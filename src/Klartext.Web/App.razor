@@ -9,7 +9,7 @@ else
 {
     <header class="bar">
         <button type="button" class="name" @onclick="Close">klartext</button>
-        <span class="file">@name</span>
+        <span class="file">@(name ?? say["Eine erfundene Rechnung", "An invented invoice"])</span>
         <nav>
             <button type="button" @onclick="PrintAsync">@say["Drucken oder als PDF sichern", "Print or save as PDF"]</button>
             <button type="button" @onclick="SaveLinesAsync">@say["Positionen als CSV", "Lines as CSV"]</button>
@@ -38,7 +38,7 @@ else
     private Language say = Language.German;
     private InvoiceFile? file;
     private IReadOnlyList<Check> checks = [];
-    private string name = "";
+    private string? name; // an example has none
     private Problem? problem;
     private bool busy;
     private IJSObjectReference? browser;
@@ -82,11 +82,11 @@ else
         using var resource = typeof(App).Assembly.GetManifestResourceStream(example)!;
         using var content = new MemoryStream();
         resource.CopyTo(content);
-        Show(say["Eine erfundene Rechnung", "An invented invoice"], InvoiceFile.Read(content.ToArray()));
+        Show(null, InvoiceFile.Read(content.ToArray()));
         return DescribeAsync();
     }
 
-    private void Show(string title, InvoiceFile opened)
+    private void Show(string? title, InvoiceFile opened)
     {
         (name, file, checks, problem) = (title, opened, Checks.Run(opened.Invoice), null);
     }
