@@ -22,7 +22,7 @@ else
     <main class="desk">
         <div class="plain">
             <h1>@Headline.For(file.Invoice, say)</h1>
-            @if (Headline.Details(file.Invoice, checks, say, DateOnly.FromDateTime(DateTime.Now)) is { } details)
+            @if (Headline.Details(file.Invoice, checks, say, Today) is { } details)
             {
                 <p>@details</p>
             }
@@ -79,10 +79,7 @@ else
 
     private Task OpenExample(string example)
     {
-        using var resource = typeof(App).Assembly.GetManifestResourceStream(example)!;
-        using var content = new MemoryStream();
-        resource.CopyTo(content);
-        Show(null, InvoiceFile.Read(content.ToArray()));
+        Show(null, InvoiceFile.Read(Example.Read(example, Today)));
         return DescribeAsync();
     }
 
@@ -105,6 +102,8 @@ else
     private Task SaveXmlAsync() => CallAsync("save", $"{FileName}.xml", "application/xml", file!.Xml);
     private Task SaveLinesAsync() => CallAsync("save", $"{FileName}.csv", "text/csv", LinesCsv.Write(file!.Invoice, say));
     private Task SaveAttachmentAsync(Attachment a) => CallAsync("save", a.Name, a.MediaType ?? "application/octet-stream", a.Content!);
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
     private string FileName => string.Concat(file!.Invoice.Number.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '-'));
 
