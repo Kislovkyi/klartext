@@ -36,7 +36,7 @@ It runs completely in your browser. Invoices are nobody else's business, so ther
 
 ![The same invoice with a wrong VAT amount and a typo in the IBAN. The app says "But not just yet" and explains both mistakes.](docs/images/mistakes.png)
 
-This is not a validator. Whether a file follows all the rules of XRechnung is what the [official tool of KoSIT](https://github.com/itplr-kosit/validator) is for. klartext does what a careful bookkeeper would do before paying: multiply, add up, compare, check the digits of the IBAN.
+This is not a validator. Whether a file follows all the rules of XRechnung is what the [official tool of KoSIT](https://github.com/itplr-kosit/validator) is for. klartext does what a careful bookkeeper would do before paying: multiply, add up, compare, check the digits of the IBAN and of the seller's VAT ID. A German VAT ID has a check digit, for the rest of the EU klartext compares [the form](test/Klartext.Tests/VatIdTests.cs). Whether the number belongs to the seller only [VIES](https://ec.europa.eu/taxation_customs/vies/) knows.
 
 ## Run it yourself
 
