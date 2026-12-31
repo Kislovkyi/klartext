@@ -28,7 +28,7 @@ public static class Headline
     /// <summary>How much time is left and what paying early would save, or why to wait.</summary>
     public static string? Details(Invoice invoice, IReadOnlyList<Check> checks, Language say, DateOnly today)
     {
-        if (checks.Any(c => !c.Passed && c.Kind is not (CheckKind.DeliveryDate or CheckKind.BuyerReference or CheckKind.SellerTaxId)))
+        if (checks.Any(c => !c.Passed && c.Kind is not (CheckKind.DeliveryDate or CheckKind.BuyerReference or CheckKind.SellerTaxId or CheckKind.SellerVatId)))
         {
             return say["Aber noch nicht gleich: Diese Rechnung enthält Fehler.", "But not just yet: there are mistakes in this invoice."];
         }

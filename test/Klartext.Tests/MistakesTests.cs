@@ -66,7 +66,7 @@ public class MistakesTests
 
     private static bool HasMistake(XElement root)
     {
-        CheckKind[] others = [CheckKind.Iban, CheckKind.SellerTaxId, CheckKind.DeliveryDate, CheckKind.BuyerReference];
+        CheckKind[] others = [CheckKind.Iban, CheckKind.SellerTaxId, CheckKind.SellerVatId, CheckKind.DeliveryDate, CheckKind.BuyerReference];
         using var xml = new MemoryStream();
         root.Save(xml);
         return Checks.Run(InvoiceFile.Read(xml.ToArray()).Invoice).Any(c => !c.Passed && !others.Contains(c.Kind));
