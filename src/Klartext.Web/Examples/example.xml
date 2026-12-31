@@ -83,8 +83,8 @@
       </ram:BuyerTradeParty>
       <ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>B-2026-88</ram:IssuerAssignedID></ram:BuyerOrderReferencedDocument>
       <ram:AdditionalReferencedDocument>
-        <ram:IssuerAssignedID>wartungsprotokoll.csv</ram:IssuerAssignedID><ram:TypeCode>916</ram:TypeCode><ram:Name>Wartungsprotokoll vom 9. Dezember</ram:Name>
-        <ram:AttachmentBinaryObject mimeCode="text/csv" filename="wartungsprotokoll.csv">RGF0dW07QXJiZWl0O1RlaWwKMjAyNi0xMi0wOTtCcsO8aGdydXBwZSBnZXJlaW5pZ3Q7CjIwMjYtMTItMDk7RGljaHR1bmcgZ2V0YXVzY2h0OzgsNSBtbQoyMDI2LTEyLTA5O0VudGthbGt0Owo=</ram:AttachmentBinaryObject>
+        <ram:IssuerAssignedID>wartungsprotokoll.csv</ram:IssuerAssignedID><ram:TypeCode>916</ram:TypeCode><ram:Name>Wartungsprotokoll</ram:Name>
+        <ram:AttachmentBinaryObject mimeCode="text/csv" filename="wartungsprotokoll.csv">QXJiZWl0O1RlaWwKQnLDvGhncnVwcGUgZ2VyZWluaWd0OwpEaWNodHVuZyBnZXRhdXNjaHQ7OCw1IG1tCkVudGthbGt0Owo=</ram:AttachmentBinaryObject>
       </ram:AdditionalReferencedDocument>
     </ram:ApplicableHeaderTradeAgreement>
     <ram:ApplicableHeaderTradeDelivery>
