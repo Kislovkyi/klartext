@@ -12,13 +12,14 @@ public enum CheckKind
     Payable,
     Iban,
     SellerTaxId,
+    SellerVatId,
     DeliveryDate,
     BuyerReference,
 }
 
 /// <param name="Expected">What the amount should be, if the check is about one.</param>
 /// <param name="Found">What the invoice says.</param>
-/// <param name="Where">The line or tax rate that is wrong.</param>
+/// <param name="Where">The line or tax rate that is wrong, or the VAT ID that was checked.</param>
 public sealed record Check(CheckKind Kind, bool Passed, decimal? Expected = null, decimal? Found = null, string? Where = null);
 
 /// <summary>
@@ -38,6 +39,7 @@ public static class Checks
         Compare(CheckKind.Payable, invoice.Totals.Gross - invoice.Totals.Prepaid + invoice.Totals.Rounding + invoice.Totals.ForOthers, invoice.Totals.Payable),
         .. CheckAccount(invoice),
         new(CheckKind.SellerTaxId, (invoice.Seller.VatId ?? invoice.Seller.TaxNumber) is not null),
+        .. CheckVatId(invoice),
         new(CheckKind.DeliveryDate, invoice.Delivered is not null || invoice.Period is not null || invoice.Lines.Any(l => l.Period is not null)),
         .. CheckBuyerReference(invoice),
     ];
@@ -108,6 +110,11 @@ public static class Checks
     private static IEnumerable<Check> CheckAccount(Invoice invoice)
     {
         if (invoice.Payment.IsTransfer && invoice.Payment.Iban is { } iban) yield return new(CheckKind.Iban, Iban.IsValid(iban));
+    }
+
+    private static IEnumerable<Check> CheckVatId(Invoice invoice)
+    {
+        if (invoice.Seller.VatId is { } id && VatId.IsPossible(id) is { } possible) yield return new(CheckKind.SellerVatId, possible, Where: id);
     }
 
     private static IEnumerable<Check> CheckBuyerReference(Invoice invoice)

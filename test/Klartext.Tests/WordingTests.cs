@@ -66,6 +66,10 @@ public class WordingTests
         Assert.Equal("But not just yet: there are mistakes in this invoice.", Headline.Details(Bill, [new(CheckKind.TaxAmounts, false)], Language.English, Today));
 
     [Fact]
+    public void Does_not_hold_you_back_when_the_seller_only_mistyped_the_vat_id() =>
+        Assert.Equal("Das war vor 6 Tagen.", Headline.Details(Bill, [new(CheckKind.SellerVatId, false)], Language.German, new DateOnly(2027, 1, 20)));
+
+    [Fact]
     public void Writes_a_table_that_german_excel_understands_and_does_not_run()
     {
         var invoice = Bill with { Lines = [new() { Id = "1", Name = "=1+1; \"x\"", Quantity = 1.5m, Unit = "HUR", Price = 10, Net = -15 }] };

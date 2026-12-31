@@ -34,6 +34,11 @@ public static class CheckText
             (CheckKind.Iban, false) => say["Die IBAN enthält einen Tippfehler. Frag nach, bevor du überweist.", "There is a typo in the IBAN. Ask before you transfer anything."],
             (CheckKind.SellerTaxId, true) => say["Der Verkäufer nennt seine Steuernummer oder USt-IdNr.", "The seller names a tax number or VAT ID"],
             (CheckKind.SellerTaxId, false) => say["Steuernummer und USt-IdNr. des Verkäufers fehlen.", "The seller names neither a tax number nor a VAT ID."],
+            (CheckKind.SellerVatId, true) when VatId.IsGerman(check.Where ?? "") => say["Die Prüfziffer der USt-IdNr. stimmt", "The check digit of the VAT ID is right"],
+            (CheckKind.SellerVatId, true) => say["Die USt-IdNr. ist so aufgebaut wie in ihrem Land üblich", "The VAT ID has the form that its country uses"],
+            (CheckKind.SellerVatId, false) => say[
+                $"Die USt-IdNr. des Verkäufers kann nicht stimmen: {check.Where}. Bitte um eine berichtigte Rechnung, sonst ist dein Vorsteuerabzug in Gefahr.",
+                $"The VAT ID of the seller cannot be right: {check.Where}. Ask for a corrected invoice, or you may not get the VAT back."],
             (CheckKind.DeliveryDate, true) => say["Der Zeitpunkt der Leistung steht dabei", "It says when the work was done"],
             (CheckKind.DeliveryDate, false) => say["Es steht nicht dabei, wann geliefert oder geleistet wurde.", "It does not say when the goods or services were delivered."],
             (CheckKind.BuyerReference, true) => say["Die Referenz des Käufers ist da", "The buyer reference is there"],
